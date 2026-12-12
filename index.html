@@ -3,9 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="description" content="Drop in two files to see what changed in each row.">
+  <meta name="description" content="Compare two CSV or TSV files by key in your browser. See added, removed, and modified rows and export an HTML diff report.">
+  <link rel="canonical" href="https://lilun63.github.io/rowglass/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Rowglass">
+  <meta property="og:title" content="Rowglass · Compare CSV Files Online">
+  <meta property="og:description" content="Compare two CSV or TSV files by key in your browser. See added, removed, and modified rows and export an HTML diff report.">
+  <meta property="og:url" content="https://lilun63.github.io/rowglass/">
+  <meta property="og:image" content="https://lilun63.github.io/rowglass/assets/rowglass-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Rowglass highlights stock and price changes between two CSV files.">
+  <meta name="twitter:card" content="summary_large_image">
   <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
-  <title>Rowglass · CSV diff</title>
+  <title>Rowglass · Compare CSV Files Online</title>
   <style>:root {
   color-scheme:light; --ink:#19342c; --sub:#52685f; --line:#cfdbd3; --paper:#f4f7f3;
   --green:#174d3b; --mint:#d9eece; --sans:Inter,"Segoe UI","Microsoft JhengHei",system-ui,sans-serif;
@@ -69,6 +80,8 @@ td span{white-space:pre-wrap}.old-value{background:#fbe9e4;color:#783c32}.new-va
 .pages{justify-content:center;font-size:.875rem;color:var(--sub);margin:12px 0}.page-btn{padding:4px 9px}footer{display:flex;gap:12px;align-items:baseline;margin-top:28px;border-top:1px solid var(--line);padding:15px 0 25px}footer span{font: .8125rem var(--mono)}
 @media(max-width:680px){.frame{width:calc(100% - 28px)}.top{gap:14px;min-height:57px}.nav-label{display:none}.local{font-size:.8125rem}.intro{padding:24px 0 18px;align-items:flex-start;flex-direction:column;gap:12px}.panel{padding:15px 14px 0}.slots{gap:8px}.zone{min-height:183px;padding:26px 6px 9px}.zone .tag{top:7px;left:7px}.zone strong{font-size:.94rem}.settings{margin-inline:-14px;padding:12px 14px;align-items:stretch;flex-direction:column;gap:8px}.selectors{max-width:100%;justify-content:flex-start}.metrics{grid-template-columns:1fr 1fr}.metric{padding:9px 13px}.toolbar{align-items:stretch;flex-direction:column}.cell-count{display:none}.caret{margin-left:auto}.record summary{flex-wrap:wrap;gap:6px 10px}td,th{padding:6px}.hint{font-size:.8125rem}#waiting{padding:16px;font-size:.875rem}}
 @media(max-width:560px){.top .local{display:none}#language{margin-left:auto}}
+footer a{margin-left:auto;color:var(--green);text-underline-offset:3px}
+@media(min-width:681px){#search{width:17rem;max-width:100%}}
 @media print{header,.intro,.panel,.toolbar,.pages,button,footer{display:none!important}.frame{width:100%}.record{break-inside:avoid}}
 </style>
 </head>
@@ -111,11 +124,13 @@ td span{white-space:pre-wrap}.old-value{background:#fbe9e4;color:#783c32}.new-va
       </div>
     </section>
   </main>
-  <footer class="frame"><b>Rowglass</b><span>Web v1.1.1</span></footer>
+  <footer class="frame"><b>Rowglass</b><span>Web v1.1.2</span><a href="https://github.com/lilun63/rowglass" data-text="github">Source on GitHub</a></footer>
   <script>/* Filename, column name, and cell placeholders are always inserted as text. */
 const MESSAGES = {
   "zh-Hant": {
     title: "CSV 差異比對", description: "拖入兩份檔案，查看每筆資料的變化。",
+    pageTitle: "線上 CSV 檔案比對", pageDescription: "在瀏覽器依鍵值比對兩份 CSV 或 TSV。查看新增、移除及修改的資料，並下載 HTML 差異報告。",
+    github: "GitHub 原始碼",
     workspace: "比對工作台", local: "檔案在本機處理", language: "介面語言",
     demo: "試用咖啡庫存範例", files: "比對檔案", swap: "交換新舊版本",
     hint: "可一次拖入兩個檔案。第一個作為舊版，第二個作為新版。",
@@ -153,6 +168,8 @@ const MESSAGES = {
   },
   "zh-Hans": {
     title: "CSV 差异对比", description: "拖入两个文件，查看每条记录的变化。",
+    pageTitle: "在线 CSV 文件对比", pageDescription: "在浏览器中按键值对比两份 CSV 或 TSV。查看新增、删除和修改的记录，并下载 HTML 差异报告。",
+    github: "GitHub 源代码",
     workspace: "对比工作台", local: "文件在本地处理", language: "界面语言",
     demo: "试用咖啡库存示例", files: "对比文件", swap: "交换新旧版本",
     hint: "可以一次拖入两个文件。第一个作为旧版，第二个作为新版。",
@@ -190,6 +207,8 @@ const MESSAGES = {
   },
   en: {
     title: "CSV diff", description: "Drop in two files to see what changed in each row.",
+    pageTitle: "Compare CSV Files Online", pageDescription: "Compare two CSV or TSV files by key in your browser. See added, removed, and modified rows and export an HTML diff report.",
+    github: "Source on GitHub",
     workspace: "Compare files", local: "Files stay on your device", language: "Interface language",
     demo: "Try the coffee inventory example", files: "Files to compare", swap: "Swap versions",
     hint: "You can drop both files at once. The first is the older version and the second is the newer version.",
@@ -646,8 +665,8 @@ if (typeof module !== "undefined" && module.exports) module.exports = Rowglass;
   };
   function applyLanguage() {
     document.documentElement.lang = language;
-    document.title = "Rowglass · " + t("title");
-    document.querySelector('meta[name="description"]').content = t("description");
+    document.title = "Rowglass · " + t("pageTitle");
+    document.querySelector('meta[name="description"]').content = t("pageDescription");
     document.querySelectorAll("[data-text]").forEach(node => { node.textContent = t(node.dataset.text); });
     $("language").value = language;
     $("language").setAttribute("aria-label", t("language"));

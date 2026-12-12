@@ -268,8 +268,8 @@
   };
   function applyLanguage() {
     document.documentElement.lang = language;
-    document.title = "Rowglass · " + t("title");
-    document.querySelector('meta[name="description"]').content = t("description");
+    document.title = "Rowglass · " + t("pageTitle");
+    document.querySelector('meta[name="description"]').content = t("pageDescription");
     document.querySelectorAll("[data-text]").forEach(node => { node.textContent = t(node.dataset.text); });
     $("language").value = language;
     $("language").setAttribute("aria-label", t("language"));

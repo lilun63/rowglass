@@ -1,5 +1,10 @@
 # Rowglass Web
 
+## 1.1.2
+
+- Add linked English, Traditional Chinese, and Simplified Chinese READMEs with a live demo and screenshot.
+- Describe the web tool in its page title, search summary, and link previews.
+
 ## 1.1.1
 
 - 首次開啟時預設使用英文。已儲存的語言偏好會繼續套用。

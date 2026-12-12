@@ -2,6 +2,8 @@
 const MESSAGES = {
   "zh-Hant": {
     title: "CSV 差異比對", description: "拖入兩份檔案，查看每筆資料的變化。",
+    pageTitle: "線上 CSV 檔案比對", pageDescription: "在瀏覽器依鍵值比對兩份 CSV 或 TSV。查看新增、移除及修改的資料，並下載 HTML 差異報告。",
+    github: "GitHub 原始碼",
     workspace: "比對工作台", local: "檔案在本機處理", language: "介面語言",
     demo: "試用咖啡庫存範例", files: "比對檔案", swap: "交換新舊版本",
     hint: "可一次拖入兩個檔案。第一個作為舊版，第二個作為新版。",
@@ -39,6 +41,8 @@ const MESSAGES = {
   },
   "zh-Hans": {
     title: "CSV 差异对比", description: "拖入两个文件，查看每条记录的变化。",
+    pageTitle: "在线 CSV 文件对比", pageDescription: "在浏览器中按键值对比两份 CSV 或 TSV。查看新增、删除和修改的记录，并下载 HTML 差异报告。",
+    github: "GitHub 源代码",
     workspace: "对比工作台", local: "文件在本地处理", language: "界面语言",
     demo: "试用咖啡库存示例", files: "对比文件", swap: "交换新旧版本",
     hint: "可以一次拖入两个文件。第一个作为旧版，第二个作为新版。",
@@ -76,6 +80,8 @@ const MESSAGES = {
   },
   en: {
     title: "CSV diff", description: "Drop in two files to see what changed in each row.",
+    pageTitle: "Compare CSV Files Online", pageDescription: "Compare two CSV or TSV files by key in your browser. See added, removed, and modified rows and export an HTML diff report.",
+    github: "Source on GitHub",
     workspace: "Compare files", local: "Files stay on your device", language: "Interface language",
     demo: "Try the coffee inventory example", files: "Files to compare", swap: "Swap versions",
     hint: "You can drop both files at once. The first is the older version and the second is the newer version.",
