@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Drop in two files to see what changed in each row.">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Rowglass · CSV diff</title>
+  <style>:root {
+  color-scheme:light; --ink:#19342c; --sub:#52685f; --line:#cfdbd3; --paper:#f4f7f3;
+  --green:#174d3b; --mint:#d9eece; --sans:Inter,"Segoe UI","Microsoft JhengHei",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",Consolas,monospace;
+}
+*{box-sizing:border-box} [hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.6 var(--sans)}
+button,input,select{font:inherit;color:inherit}button,select{cursor:pointer}button:disabled,select:disabled{cursor:default;opacity:.52}
+button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #3f9077;outline-offset:3px}
+.frame{width:min(1060px,calc(100% - 64px));margin-inline:auto}
+header{background:#17372d;color:white;border-bottom:3px solid #b5d992}
+.top{display:flex;align-items:center;min-height:66px;gap:28px}
+.brand{display:flex;align-items:center;gap:10px;font-size:1.55rem;letter-spacing:-.06em;font-weight:750}
+.logo{display:grid;gap:3px;transform:skewY(-11deg);width:25px}.logo i{height:5px;border-radius:1px;background:#c3e69b}.logo i:nth-child(2){width:70%}
+.nav-label{border-left:1px solid #577367;padding-left:25px;color:#e3eee4;font-size:.88rem}
+.local{display:flex;align-items:center;gap:9px;margin-left:auto;color:#d4e8d7;font-size:.875rem}
+#language{min-width:0;margin-left:0;color:#f1f7ed;border-color:#739486;background-color:#244a3b;background-image:linear-gradient(45deg,transparent 50%,#e4f1e5 50%),linear-gradient(135deg,#e4f1e5 50%,transparent 50%);color-scheme:dark}
+#language option{background:#244a3b;color:#f1f7ed}
+.lock{width:12px;height:9px;border:1.5px solid;border-radius:2px;position:relative;margin-top:3px}.lock:before{content:"";position:absolute;left:2px;top:-7px;width:5px;height:6px;border:1.5px solid;border-bottom:0;border-radius:6px 6px 0 0}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(2.2rem,4.5vw,3.35rem);line-height:1.18;letter-spacing:-.055em}
+h2{font-size:1.25rem;letter-spacing:-.035em}h3{font-size:1rem}
+.intro,.panel-heading,.result-head,.toolbar,.pages{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.intro{padding:42px 0 26px}.intro p{margin-top:10px;color:var(--sub)}
+.button,.quiet,.remove-key,.page-btn{border:1px solid var(--line);border-radius:7px;background:white;padding:8px 14px;font-size:.875rem;font-weight:600}
+.button{display:inline-flex;align-items:center;justify-content:center;gap:8px}.button:hover,.page-btn:hover,.remove-key:hover{background:#edf4eb}
+.sample-icon{font:1.2rem/1 var(--mono);color:var(--green)}.quiet{padding:3px 7px;background:transparent;border-color:transparent;color:#386a53}.quiet:not(:disabled):hover{background:#e6f0e4}
+.panel{padding:23px 26px 0;border:1px solid var(--line);border-radius:14px;background:white;box-shadow:0 2px 4px #142f2406}
+.slots{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 10px}
+.zone{--edge:#97b7a5;--zone:#f2f8f1;--tab:#e0efdd;--accent:#32634e;display:flex;flex-direction:column;align-items:center;position:relative;min-width:0;min-height:202px;padding:18px 14px 16px;background:var(--zone);color:var(--ink);border:1.5px dashed var(--edge);border-radius:9px}
+.zone.new{--edge:#9eb7c5;--zone:#f2f7fa;--tab:#dfebf2;--accent:#3a6378}
+.zone:hover,.zone.drag{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--edge)}
+.zone.loaded{border-style:solid}.zone .tag{position:absolute;top:12px;left:12px;border-radius:5px;padding:2px 8px;background:var(--tab);color:var(--accent);font-size:.875rem;font-weight:660}
+.sheet{position:relative;margin:13px 0 12px;width:42px;height:48px;border:1.5px solid var(--accent);border-radius:5px;background:linear-gradient(125deg,#fff 50%,var(--zone));box-shadow:4px 4px 0 var(--tab);transform:rotate(-5deg)}
+.new .sheet{transform:rotate(5deg)}.sheet:before{content:"";position:absolute;top:9px;left:8px;width:21px;height:12px;background:repeating-linear-gradient(to bottom,var(--edge) 0 2px,transparent 2px 5px)}
+.sheet:after{content:"CSV";position:absolute;bottom:4px;left:5px;right:5px;color:var(--accent);font:700 .76rem/1.2 var(--mono);text-align:center}
+.zone strong{font-size:1.05rem;max-width:100%;overflow-wrap:anywhere}.zone .pick{font-size:.875rem;color:var(--accent);margin-top:3px;text-decoration:underline;text-underline-offset:3px}
+.zone .zone-note{font-size:.8125rem;color:var(--sub);margin-top:4px}.hint,.settings small,footer{font-size:.875rem;color:var(--sub)}
+.settings{margin:17px -26px 0;padding:16px 26px;display:flex;justify-content:space-between;gap:16px;align-items:center;border-top:1px solid var(--line);background:#fbfcfa;border-radius:0 0 14px 14px}
+.setting-title{display:block;font-weight:700}.settings small{display:block;margin-top:2px}
+.selectors{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:55%;justify-content:flex-end}
+select{appearance:none;min-width:150px;max-width:100%;padding:7px 34px 7px 11px;border:1px solid var(--line);border-radius:6px;background:linear-gradient(45deg,transparent 50%,#536b5c 50%) calc(100% - 16px) 52%/5px 5px no-repeat,linear-gradient(135deg,#536b5c 50%,transparent 50%) calc(100% - 11px) 52%/5px 5px no-repeat,white;font-size:.9rem}
+#extra-keys:empty{display:none}#extra-keys{display:grid;gap:5px}.key-row{display:flex;gap:5px}.remove-key{padding:2px 8px}
+.result-head{margin:26px 0 13px}.result-head h2{font-size:1.45rem}
+#waiting,.empty{border:1px solid var(--line);border-radius:9px;background:#fbfcfa;color:var(--sub);padding:21px;display:flex;justify-content:center;align-items:center;gap:12px}
+.list-icon{width:20px;height:18px;border:1.5px solid #799081;border-radius:3px;background:repeating-linear-gradient(to bottom,#95a99b 0 1px,transparent 1px 4px) 4px 4px/10px 9px no-repeat}
+.error,#schema{margin-top:14px;padding:12px 16px;border:1px solid #dbad92;border-radius:8px;background:#fff2e6;color:#773e1b;overflow-wrap:anywhere}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.metric{border:1px solid var(--line);border-top:3px solid var(--tone);background:white;border-radius:7px;padding:13px 17px}
+.metric b{display:block;font:600 2rem/1.2 var(--sans);font-variant-numeric:tabular-nums}.metric span{font-size:.875rem;color:var(--sub)}
+.changed{--tone:#b77627;--wash:#fff0d8;--fg:#75420e}.added{--tone:#56885d;--wash:#e4f2de;--fg:#285433}.removed{--tone:#bd7768;--wash:#fbe6e0;--fg:#813f35}.unchanged{--tone:#92a398;--wash:#e9eeea;--fg:#4a6052}
+.toolbar{margin:18px 0 12px;flex-wrap:wrap}.filters{display:flex;flex-wrap:wrap;gap:4px}.filters button{border:0;border-radius:6px;padding:6px 10px;background:transparent;color:var(--sub);font-size:.9rem}.filters [aria-pressed=true]{background:#244d3a;color:white}
+input[type=search]{border:1px solid var(--line);border-radius:6px;padding:7px 10px;background:white;font-size:.9rem;min-width:0}
+.record{border:1px solid var(--line);background:white;border-radius:8px;overflow:hidden;margin-bottom:7px}
+summary{display:flex;align-items:center;gap:12px;padding:11px 14px;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+.badge{background:var(--wash);color:var(--fg);border-radius:4px;font-size:.875rem;white-space:nowrap;padding:2px 7px;font-weight:600}
+.row-key,td,th,.chip{font-family:var(--mono);overflow-wrap:anywhere}.row-key{white-space:pre-wrap}.row-label,.cell-count{font-size:.875rem;color:var(--sub);overflow-wrap:anywhere}.cell-count{margin-left:auto;white-space:nowrap}
+.caret{width:8px;height:8px;flex:none;border-right:1.5px solid var(--sub);border-bottom:1.5px solid var(--sub);transform:rotate(45deg)}[open] .caret{transform:rotate(225deg)}
+table{border-collapse:collapse;width:100%;table-layout:fixed;text-align:left;font-size:.875rem}td,th{padding:7px 12px;border-top:1px solid #e3e9e2;vertical-align:top}thead th{background:#f4f7f2;font-family:var(--sans);color:var(--sub)}th:first-child{width:30%}
+td span{white-space:pre-wrap}.old-value{background:#fbe9e4;color:#783c32}.new-value{background:#e4f2dd;color:#305a36}.special,.muted{font:italic .875rem var(--sans);color:var(--sub)}.key-only{padding:10px}
+.pages{justify-content:center;font-size:.875rem;color:var(--sub);margin:12px 0}.page-btn{padding:4px 9px}footer{display:flex;gap:12px;align-items:baseline;margin-top:28px;border-top:1px solid var(--line);padding:15px 0 25px}footer span{font: .8125rem var(--mono)}
+@media(max-width:680px){.frame{width:calc(100% - 28px)}.top{gap:14px;min-height:57px}.nav-label{display:none}.local{font-size:.8125rem}.intro{padding:24px 0 18px;align-items:flex-start;flex-direction:column;gap:12px}.panel{padding:15px 14px 0}.slots{gap:8px}.zone{min-height:183px;padding:26px 6px 9px}.zone .tag{top:7px;left:7px}.zone strong{font-size:.94rem}.settings{margin-inline:-14px;padding:12px 14px;align-items:stretch;flex-direction:column;gap:8px}.selectors{max-width:100%;justify-content:flex-start}.metrics{grid-template-columns:1fr 1fr}.metric{padding:9px 13px}.toolbar{align-items:stretch;flex-direction:column}.cell-count{display:none}.caret{margin-left:auto}.record summary{flex-wrap:wrap;gap:6px 10px}td,th{padding:6px}.hint{font-size:.8125rem}#waiting{padding:16px;font-size:.875rem}}
+@media(max-width:560px){.top .local{display:none}#language{margin-left:auto}}
+@media print{header,.intro,.panel,.toolbar,.pages,button,footer{display:none!important}.frame{width:100%}.record{break-inside:avoid}}
+</style>
+</head>
+<body>
+  <header><div class="frame top">
+    <div class="brand" lang="en"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Rowglass</div>
+    <span class="nav-label" data-text="workspace">Compare files</span>
+    <span class="local"><i class="lock" aria-hidden="true"></i><span data-text="local">Files stay on your device</span></span>
+    <select id="language" aria-label="Interface language">
+      <option value="en" lang="en" selected>English</option>
+      <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+      <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+    </select>
+  </div></header>
+  <main class="frame">
+    <div class="intro"><div><h1 data-text="title">CSV diff</h1><p data-text="description">Drop in two files to see what changed in each row.</p></div>
+      <button type="button" id="demo" class="button"><i class="sample-icon" aria-hidden="true">▦</i><span data-text="demo">Try the coffee inventory example</span></button>
+    </div>
+    <section class="panel" aria-labelledby="files-title" id="file-panel">
+      <div class="panel-heading"><h2 id="files-title" data-text="files">Files to compare</h2><button id="swap" type="button" class="quiet" data-text="swap" disabled>Swap versions</button></div>
+      <div class="slots" id="slots"></div>
+      <p class="hint" data-text="hint">You can drop both files at once. The first is the older version and the second is the newer version.</p>
+      <div class="settings">
+        <div><label for="primary" class="setting-title" data-text="key">Key column</label><small data-text="keyHelp">Match the same record using a field such as an SKU or order ID.</small></div>
+        <div class="selectors"><select id="primary" disabled aria-label="Primary key column"><option>Add both files first</option></select>
+          <button id="more-key" type="button" class="quiet" data-text="moreKey" hidden>Add a key column</button>
+          <div id="extra-keys"></div></div>
+      </div>
+    </section>
+    <div id="message" class="error" role="alert" hidden></div>
+    <p id="announce" class="sr" role="status"></p>
+    <section id="result" aria-labelledby="result-heading">
+      <div class="result-head"><h2 id="result-heading" data-text="results">Comparison results</h2><button id="download" class="button" type="button" data-text="download" hidden>Download full report</button></div>
+      <div id="waiting"><i class="list-icon" aria-hidden="true"></i><span id="waiting-text">Add both files to see the differences here.</span></div>
+      <div id="output" hidden>
+        <div id="metrics" class="metrics"></div><div id="schema" hidden></div>
+        <div class="toolbar"><div id="filters" class="filters" role="group" aria-label="Filter by change type"></div>
+          <input type="search" id="search" aria-label="Search keys, columns, or values" placeholder="Search keys, columns, or values"></div>
+        <div id="records"></div><div id="pages" class="pages"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="frame"><b>Rowglass</b><span>Web v1.1.1</span></footer>
+  <script>/* Filename, column name, and cell placeholders are always inserted as text. */
+const MESSAGES = {
+  "zh-Hant": {
+    title: "CSV 差異比對", description: "拖入兩份檔案，查看每筆資料的變化。",
+    workspace: "比對工作台", local: "檔案在本機處理", language: "介面語言",
+    demo: "試用咖啡庫存範例", files: "比對檔案", swap: "交換新舊版本",
+    hint: "可一次拖入兩個檔案。第一個作為舊版，第二個作為新版。",
+    key: "識別欄位", keyHelp: "用來對齊同一筆資料，例如品號或訂單編號。",
+    primary: "主要識別欄位", moreKey: "加入識別欄位", extraKey: "識別欄位 {n}", removeKey: "移除識別欄位 {key}",
+    remove: "移除", results: "比對結果", download: "下載完整報告",
+    waiting: "放入兩份檔案後，這裡會顯示資料差異。", filter: "篩選異動類型", search: "搜尋鍵值、欄位或內容",
+    changed: "已修改", added: "新增", removed: "已移除", unchanged: "未變更", all: "全部",
+    before: "舊版", after: "新版", dropBefore: "拖入舊版 CSV", dropAfter: "拖入新版 CSV",
+    replace: "重新選擇檔案", choose: "或點此選擇檔案", chooseAgain: "請重新選取檔案", reading: "讀取中…",
+    fileSize: "{rows} 列 · {columns} 欄", filePicker: "{side}檔案「{name}」，點擊選取",
+    selectKey: "選擇識別欄位", noShared: "沒有共同欄位", pickBoth: "請先放入兩份檔案",
+    keyNeeded: "請選擇識別欄位。可加入多個欄位共同識別一筆資料。",
+    sharedNeeded: "兩份檔案需要至少一個名稱相同的欄位才能對齊資料。",
+    tryKey: "調整識別欄位後會自動重新比對。",
+    addedCols: "新增欄位：{columns}", removedCols: "移除欄位：{columns}", sharedScope: "相同鍵值的資料列只比較共有欄位。",
+    compared: "已依 {keys} 完成比對，共 {n} 筆資料異動。",
+    absent: "不存在", blank: "空字串", fields: "{n} 個欄位",
+    keyOnly: "這一列只有識別欄位。", field: "欄位", noMatches: "沒有符合目前篩選條件的異動。", noChanges: "沒有資料列異動。",
+    previous: "上一頁", next: "下一頁", report: "CSV 差異報告", reportFile: "Rowglass-差異報告.html",
+    reportKeys: "識別欄位：{keys}", reportChanges: "資料列異動 · {n}",
+    tooMany: "一次可放入兩份檔案，請選擇要比較的舊版與新版。",
+    encoding: "無法以 UTF-8 讀取「{name}」。請將檔案另存為「CSV UTF-8」。",
+    fileType: "請將「{name}」另存為 CSV UTF-8 或 TSV。",
+    readError: "無法讀取「{name}」。請重新選取檔案。",
+    emptyFile: "「{name}」是空檔案，請選擇有標題列的 CSV。",
+    headers: "「{name}」第 {line} 行：第一列需要填寫每個欄位的名稱。",
+    duplicateHeaders: "「{name}」第 {line} 行：欄位名稱重複，請修改第一列。",
+    width: "「{name}」第 {line} 行：應有 {expected} 欄，實際為 {actual} 欄。",
+    closingQuote: "「{name}」第 {line} 行：結束引號後應接分隔符號或換行。",
+    unclosedQuote: "「{name}」第 {line} 行：引號未關閉。",
+    blankKey: "「{name}」第 {line} 行的識別值為空，請更換識別欄位。",
+    duplicateKey: "「{name}」第 {first}、{line} 行的識別值「{key}」重複。請加入另一個欄位組成複合鍵，或更換識別欄位。",
+    invalidKey: "請選擇兩份檔案共有的識別欄位。", compareError: "比對時發生錯誤，請重新選取檔案。",
+  },
+  "zh-Hans": {
+    title: "CSV 差异对比", description: "拖入两个文件，查看每条记录的变化。",
+    workspace: "对比工作台", local: "文件在本地处理", language: "界面语言",
+    demo: "试用咖啡库存示例", files: "对比文件", swap: "交换新旧版本",
+    hint: "可以一次拖入两个文件。第一个作为旧版，第二个作为新版。",
+    key: "标识字段", keyHelp: "用于对齐同一条记录，例如商品编号或订单编号。",
+    primary: "主要标识字段", moreKey: "添加标识字段", extraKey: "标识字段 {n}", removeKey: "移除标识字段 {key}",
+    remove: "移除", results: "对比结果", download: "下载完整报告",
+    waiting: "放入两个文件后，这里会显示数据差异。", filter: "按变更类型筛选", search: "搜索键值、字段或内容",
+    changed: "已修改", added: "新增", removed: "已移除", unchanged: "未变更", all: "全部",
+    before: "旧版", after: "新版", dropBefore: "拖入旧版 CSV", dropAfter: "拖入新版 CSV",
+    replace: "重新选择文件", choose: "或点击选择文件", chooseAgain: "请重新选择文件", reading: "正在读取…",
+    fileSize: "{rows} 行 · {columns} 列", filePicker: "{side}文件「{name}」，点击选择",
+    selectKey: "选择标识字段", noShared: "没有共同字段", pickBoth: "请先放入两个文件",
+    keyNeeded: "请选择标识字段。可以添加多个字段共同标识一条记录。",
+    sharedNeeded: "两个文件需要至少一个同名字段才能对齐数据。",
+    tryKey: "调整标识字段后会自动重新对比。",
+    addedCols: "新增字段：{columns}", removedCols: "移除字段：{columns}", sharedScope: "键值相同的记录只比较共有字段。",
+    compared: "已按 {keys} 完成对比，共有 {n} 条记录发生变更。",
+    absent: "不存在", blank: "空字符串", fields: "{n} 个字段",
+    keyOnly: "该记录只有标识字段。", field: "字段", noMatches: "没有符合当前筛选条件的变更。", noChanges: "没有记录发生变更。",
+    previous: "上一页", next: "下一页", report: "CSV 差异报告", reportFile: "Rowglass-差异报告.html",
+    reportKeys: "标识字段：{keys}", reportChanges: "记录变更 · {n}",
+    tooMany: "一次可以放入两个文件，请选择要对比的旧版和新版。",
+    encoding: "无法以 UTF-8 读取「{name}」。请将文件另存为「CSV UTF-8」。",
+    fileType: "请将「{name}」另存为 CSV UTF-8 或 TSV。",
+    readError: "无法读取「{name}」。请重新选择文件。",
+    emptyFile: "「{name}」是空文件，请选择带有标题行的 CSV。",
+    headers: "「{name}」第 {line} 行：首行每一列都必须有字段名。",
+    duplicateHeaders: "「{name}」第 {line} 行：字段名重复，请修改标题行。",
+    width: "「{name}」第 {line} 行：应有 {expected} 列，实际为 {actual} 列。",
+    closingQuote: "「{name}」第 {line} 行：结束引号后应接分隔符或换行。",
+    unclosedQuote: "「{name}」第 {line} 行：引号未闭合。",
+    blankKey: "「{name}」第 {line} 行的标识值为空，请更换标识字段。",
+    duplicateKey: "「{name}」第 {first}、{line} 行的标识值「{key}」重复。请添加另一个字段组成复合键，或更换标识字段。",
+    invalidKey: "请选择两个文件共有的标识字段。", compareError: "对比时发生错误，请重新选择文件。",
+  },
+  en: {
+    title: "CSV diff", description: "Drop in two files to see what changed in each row.",
+    workspace: "Compare files", local: "Files stay on your device", language: "Interface language",
+    demo: "Try the coffee inventory example", files: "Files to compare", swap: "Swap versions",
+    hint: "You can drop both files at once. The first is the older version and the second is the newer version.",
+    key: "Key column", keyHelp: "Match the same record using a field such as an SKU or order ID.",
+    primary: "Primary key column", moreKey: "Add a key column", extraKey: "Key column {n}", removeKey: "Remove key column {key}",
+    remove: "Remove", results: "Comparison results", download: "Download full report",
+    waiting: "Add both files to see the differences here.", filter: "Filter by change type", search: "Search keys, columns, or values",
+    changed: "Modified", added: "Added", removed: "Removed", unchanged: "Unchanged", all: "All",
+    before: "Before", after: "After", dropBefore: "Drop the older CSV here", dropAfter: "Drop the newer CSV here",
+    replace: "Choose another file", choose: "or choose a file", chooseAgain: "Please choose the file again", reading: "Reading…",
+    fileSize: "{rows} {rowUnit} · {columns} {columnUnit}", filePicker: "{side} file: {name}. Select a file.",
+    selectKey: "Choose a key column", noShared: "No shared columns", pickBoth: "Add both files first",
+    keyNeeded: "Choose a key column. Add another column if it takes multiple fields to identify a record.",
+    sharedNeeded: "Matching rows requires at least one column with the same name in both files.",
+    tryKey: "Changing the key columns runs the comparison again.",
+    addedCols: "Added columns: {columns}", removedCols: "Removed columns: {columns}", sharedScope: "Rows with matching keys are compared across shared columns.",
+    compared: "Compared by {keys}. {n} {rowUnit} with changes.",
+    absent: "Absent", blank: "Empty string", fields: "{n} {fieldUnit}",
+    keyOnly: "This row contains only key columns.", field: "Column", noMatches: "No changes match these filters.", noChanges: "No row changes.",
+    previous: "Previous", next: "Next", report: "CSV change report", reportFile: "Rowglass-change-report.html",
+    reportKeys: "Key columns: {keys}", reportChanges: "Row changes · {n}",
+    tooMany: "Choose two files: the older version and the newer version.",
+    encoding: "Could not read “{name}” as UTF-8. Save the file as CSV UTF-8 and try again.",
+    fileType: "Save “{name}” as CSV UTF-8 or TSV and try again.",
+    readError: "Could not read “{name}”. Choose the file again.",
+    emptyFile: "“{name}” is empty. Choose a CSV with a header row.",
+    headers: "“{name}”, line {line}: each column needs a name in the header row.",
+    duplicateHeaders: "“{name}”, line {line}: column names must be unique.",
+    width: "“{name}”, line {line}: expected {expected} columns, found {actual}.",
+    closingQuote: "“{name}”, line {line}: a closing quote must be followed by a separator or a line break.",
+    unclosedQuote: "“{name}”, line {line}: quoted field has no closing quote.",
+    blankKey: "“{name}”, line {line}: a key value is blank. Choose a different key column.",
+    duplicateKey: "“{name}”, lines {first} and {line}: key “{key}” is duplicated. Add a column to make a composite key, or choose a different key column.",
+    invalidKey: "Choose key columns shared by both files.", compareError: "The comparison failed. Choose the files again.",
+  },
+};
+
+function message(language, key, values = {}) {
+  return MESSAGES[language][key].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+}
+</script>
+  <script>/* Browser and Node share the same parser and comparison rules. */
+const Rowglass = (() => {
+  class InputError extends Error {
+    constructor(code, values = {}) {
+      super(code);
+      this.code = code;
+      this.values = values;
+    }
+  }
+
+  function separator(text, name) {
+    if (/\.(tsv|tab)$/i.test(name)) return "\t";
+    const counts = new Map([[",", 0], [";", 0], ["\t", 0]]);
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '"') {
+        if (quoted && text[i + 1] === '"') i++;
+        else quoted = !quoted;
+      } else if (!quoted) {
+        if (ch === "\r" || ch === "\n") break;
+        if (counts.has(ch)) counts.set(ch, counts.get(ch) + 1);
+      }
+    }
+    return [...counts].sort((a, b) => b[1] - a[1])[0][0];
+  }
+
+  function parse(input, name) {
+    const text = input.replace(/^\uFEFF/, "");
+    const delim = separator(text, name);
+    let columns = null, row = [], field = "", line = 1, start = 1;
+    let quoted = false, closed = false, touched = false;
+    const rows = [];
+    function fail(code, values) { throw new InputError(code, { name, line, ...values }); }
+    function finishRow() {
+      if (!touched && !row.length && columns) return;
+      row.push(field);
+      if (!columns) {
+        if (row.some(s => !s.trim())) fail("headers");
+        if (new Set(row).size !== row.length) fail("duplicateHeaders");
+        columns = row;
+      } else {
+        if (row.length !== columns.length) fail("width", { expected: columns.length, actual: row.length });
+        rows.push({ values: row, line: start });
+      }
+      row = []; field = ""; closed = false; touched = false;
+    }
+    for (let i = 0; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === "\r" || ch === "\n") {
+        let newline = ch;
+        if (ch === "\r" && text[i + 1] === "\n") { newline = "\r\n"; i++; }
+        if (quoted) field += newline;
+        else finishRow();
+        line++;
+        if (!quoted) start = line;
+        continue;
+      }
+      touched = true;
+      if (quoted) {
+        if (ch !== '"') field += ch;
+        else if (text[i + 1] === '"') { field += '"'; i++; }
+        else { quoted = false; closed = true; }
+      } else if (ch === delim) {
+        row.push(field); field = ""; closed = false;
+      } else if (closed) {
+        fail("closingQuote");
+      } else if (ch === '"' && !field) {
+        quoted = true;
+      } else {
+        field += ch;
+      }
+    }
+    if (quoted) fail("unclosedQuote");
+    if (touched || row.length) finishRow();
+    if (!columns) throw new InputError("emptyFile", { name });
+    return { name, columns, rows, positions: new Map(columns.map((c, i) => [c, i])) };
+  }
+
+  function shared(a, b) { return a.columns.filter(c => b.positions.has(c)); }
+  function uniqueColumn(snap, column) {
+    const idx = snap.positions.get(column), seen = new Set();
+    for (const r of snap.rows) {
+      const value = r.values[idx];
+      if (!value.trim() || seen.has(value)) return false;
+      seen.add(value);
+    }
+    return true;
+  }
+  function suggest(a, b) {
+    const columns = shared(a, b);
+    const identity = /^(id|sku|uuid|code|key|品號|料號|品号|料号|編號|代碼|编号|代码)$|(_id|編號|代碼|编号|代码)$/i;
+    const ordered = [...columns.filter(c => identity.test(c)), ...columns.filter(c => !identity.test(c))];
+    return ordered.find(c => uniqueColumn(a, c) && uniqueColumn(b, c)) ?? null;
+  }
+  function indexBy(snap, keys) {
+    const indices = keys.map(k => snap.positions.get(k)), map = new Map();
+    for (const row of snap.rows) {
+      const parts = indices.map(i => row.values[i]);
+      if (parts.some(s => !s.trim())) throw new InputError("blankKey", { name: snap.name, line: row.line });
+      const id = JSON.stringify(parts);
+      if (map.has(id)) {
+        throw new InputError("duplicateKey", { name: snap.name, first: map.get(id).line, line: row.line, key: parts.join(" / ") });
+      }
+      map.set(id, row);
+    }
+    return map;
+  }
+  function compare(a, b, keys) {
+    if (!keys.length || new Set(keys).size !== keys.length || !keys.every(k => a.positions.has(k) && b.positions.has(k))) {
+      throw new InputError("invalidKey");
+    }
+    const before = indexBy(a, keys), after = indexBy(b, keys);
+    const colsA = a.columns.filter(c => !keys.includes(c)), colsB = b.columns.filter(c => !keys.includes(c));
+    const common = colsB.filter(c => a.positions.has(c));
+    const schema = { added: colsB.filter(c => !a.positions.has(c)), removed: colsA.filter(c => !b.positions.has(c)) };
+    const label = common.find(c => /^(coffee|name|title|品名|商品名稱|商品名称|名稱|名称|姓名)$/i.test(c));
+    const records = [], counts = { changed: 0, added: 0, removed: 0, unchanged: 0 };
+    function add(kind, id, row, snap, cells) {
+      counts[kind]++;
+      records.push({ kind, key: JSON.parse(id), label: label ? row.values[snap.positions.get(label)] : "", cells });
+    }
+    for (const [id, row] of after) {
+      if (!before.has(id)) {
+        add("added", id, row, b, colsB.map(c => [c, null, row.values[b.positions.get(c)]]));
+        continue;
+      }
+      const prior = before.get(id), cells = [];
+      for (const c of common) {
+        const old = prior.values[a.positions.get(c)], now = row.values[b.positions.get(c)];
+        if (old !== now) cells.push([c, old, now]);
+      }
+      if (cells.length) add("changed", id, row, b, cells);
+      else counts.unchanged++;
+    }
+    for (const [id, row] of before) if (!after.has(id)) {
+      add("removed", id, row, a, colsA.map(c => [c, row.values[a.positions.get(c)], null]));
+    }
+    return { counts, records, schema, keys, before: a.name, after: b.name };
+  }
+  return { InputError, parse, shared, suggest, compare };
+})();
+if (typeof module !== "undefined" && module.exports) module.exports = Rowglass;
+</script>
+  <script>const EXAMPLES = [["stock-before.csv","sku,coffee,origin,roast,stock,price_usd\n00104,Guji Natural,Ethiopia,Light,42,18.00\n00118,Las Flores,Colombia,Medium,30,17.50\n00132,Nyeri AA,Kenya,Light,21,21.00\n00145,House Espresso,Blend,Medium,82,15.00\n00157,Antigua,Guatemala,Medium,36,16.50\n00161,Serra Negra,Brazil,Medium,48,15.50\n00172,Mountain Water Decaf,Mexico,Medium,24,17.00\n00186,Winter Blend,Blend,Dark,9,16.00\n"],["stock-after.csv","sku,coffee,origin,roast,stock,price_usd\n00104,Guji Natural,Ethiopia,Light,27,19.50\n00193,El Paraiso,Colombia,Light,18,23.00\n00145,House Espresso,Blend,Medium,96,15.00\n00132,Nyeri AA,Kenya,Light,21,21.00\n00118,Las Flores,Colombia,Light,30,17.50\n00172,Mountain Water Decaf,Mexico,Medium,24,17.00\n00161,Serra Negra,Brazil,Medium,48,15.50\n00157,Antigua,Guatemala,Medium,36,16.50\n00201,Los Cedros,Peru,Medium,32,17.00\n"]];</script>
+  <script>(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const el = (tag, text, cls) => {
+    const node = document.createElement(tag);
+    if (text !== undefined) node.textContent = text;
+    if (cls) node.className = cls;
+    return node;
+  };
+  const sides = ["before", "after"], slots = [null, null], serial = [0, 0], views = [];
+  let keys = [], report = null, filter = "all", page = 0;
+  let errors = [], waiting = "waiting";
+  const languageKey = "rowglass-language";
+  let language = document.documentElement.lang;
+  try {
+    const saved = localStorage.getItem(languageKey);
+    if (Object.hasOwn(MESSAGES, saved)) language = saved;
+  } catch { /* The language still works when browser storage is disabled. */ }
+  const t = (key, values) => message(language, key, values);
+  const number = n => n.toLocaleString(language);
+  const list = values => values.join(language === "en" ? ", " : "、");
+  const unit = (n, singular) => n === 1 ? singular : singular + "s";
+  const pageSize = 50;
+
+  function showErrors(next = errors) {
+    errors = next;
+    $("message").textContent = errors.map(error => t(error.code, error.values)).join(" ");
+    $("message").hidden = !errors.length;
+  }
+  function drawSlots() {
+    slots.forEach((slot, i) => {
+      const { zone, tag, title, pick, note } = views[i];
+      const side = t(sides[i]);
+      tag.textContent = side;
+      zone.classList.toggle("loaded", !!slot?.data);
+      title.textContent = slot?.name || t(i === 0 ? "dropBefore" : "dropAfter");
+      pick.textContent = t(slot ? "replace" : "choose");
+      if (slot?.data) {
+        const { rows, columns } = slot.data;
+        note.textContent = t("fileSize", { rows: number(rows.length), columns: number(columns.length),
+          rowUnit: unit(rows.length, "row"), columnUnit: unit(columns.length, "column") });
+      } else {
+        note.textContent = slot ? t(slot.error ? "chooseAgain" : "reading") : "CSV / TSV · UTF-8";
+      }
+      zone.setAttribute("aria-label", slot ? t("filePicker", { side, name: slot.name }) : title.textContent);
+    });
+    $("swap").disabled = !slots.every(s => s?.data);
+  }
+  async function readSide(file, i) {
+    const token = ++serial[i];
+    slots[i] = { name: file.name };
+    try {
+      const buffer = await file.arrayBuffer();
+      if (token !== serial[i]) return;
+      let text;
+      try { text = new TextDecoder("utf-8", { fatal: true }).decode(buffer); }
+      catch { throw new Rowglass.InputError("encoding", { name: file.name }); }
+      if (text.includes("\0") || /\.xlsx?$/i.test(file.name)) {
+        throw new Rowglass.InputError("fileType", { name: file.name });
+      }
+      slots[i].data = Rowglass.parse(text, file.name);
+    } catch (err) {
+      if (token === serial[i]) {
+        const error = err instanceof Rowglass.InputError ? err : new Rowglass.InputError("readError", { name: file.name });
+        slots[i] = { name: file.name, error };
+      }
+    }
+    if (token === serial[i]) refresh();
+  }
+  function accept(files, side) {
+    if (!files.length) return;
+    if (files.length > 2) { showErrors([new Rowglass.InputError("tooMany")]); return; }
+    if (files.length === 2) {
+      keys = [];
+      readSide(files[0], 0);
+      readSide(files[1], 1);
+    } else readSide(files[0], side);
+    refresh();
+  }
+  for (let i = 0; i < 2; i++) {
+    const box = el("div"), input = el("input");
+    input.type = "file"; input.accept = ".csv,.tsv,.tab,.txt,text/csv,text/tab-separated-values";
+    input.multiple = true; input.hidden = true; input.id = "file-" + i;
+    const zone = el("button", undefined, "zone " + (i ? "new" : "old"));
+    zone.type = "button"; zone.style.width = "100%"; zone.dataset.side = i;
+    const sheet = el("i", undefined, "sheet"); sheet.setAttribute("aria-hidden", "true");
+    const title = el("strong"), pick = el("span", undefined, "pick"), note = el("span", undefined, "zone-note");
+    const tag = el("span", undefined, "tag");
+    zone.append(tag, sheet, title, pick, note);
+    box.append(zone, input); $("slots").append(box);
+    views.push({ zone, tag, title, pick, note });
+    zone.onclick = () => input.click();
+    input.onchange = () => { accept(Array.from(input.files), i); input.value = ""; };
+  }
+  function hasFiles(e) { return Array.from(e.dataTransfer?.types || []).includes("Files"); }
+  document.addEventListener("dragover", e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); e.dataTransfer.dropEffect = "copy";
+    const target = e.target.closest?.(".zone");
+    views.forEach(v => v.zone.classList.toggle("drag", v.zone === target));
+  });
+  document.addEventListener("dragleave", e => {
+    if (!e.relatedTarget) views.forEach(v => v.zone.classList.remove("drag"));
+  });
+  document.addEventListener("drop", e => {
+    if (!e.dataTransfer?.files.length) return;
+    e.preventDefault(); views.forEach(v => v.zone.classList.remove("drag"));
+    const target = e.target.closest?.(".zone");
+    const side = target ? Number(target.dataset.side) : slots[0]?.data && !slots[1]?.data ? 1 : 0;
+    accept(Array.from(e.dataTransfer.files), side);
+  });
+  $("swap").onclick = () => { [slots[0], slots[1]] = [slots[1], slots[0]]; refresh(); };
+  $("demo").onclick = () => {
+    EXAMPLES.forEach(([name, csv], i) => {
+      serial[i]++; slots[i] = { name, data: Rowglass.parse(csv, name) };
+    });
+    keys = ["sku"]; refresh();
+    $("result").scrollIntoView({ block: "start", behavior: "instant" });
+  };
+
+  function options(select, columns, value, prompt) {
+    select.replaceChildren();
+    if (prompt) select.add(new Option(prompt, ""));
+    columns.forEach(c => select.add(new Option(c, c)));
+    select.value = value ?? "";
+  }
+  function keyControls(columns) {
+    const primary = $("primary"), usable = columns.length > 0;
+    primary.disabled = !usable;
+    options(primary, columns.filter(c => !keys.slice(1).includes(c)), keys[0],
+      t(usable ? "selectKey" : slots.every(s => s?.data) ? "noShared" : "pickBoth"));
+    $("extra-keys").replaceChildren();
+    keys.slice(1).forEach((key, offset) => {
+      const row = el("div", undefined, "key-row"), select = el("select"), remove = el("button", t("remove"), "remove-key");
+      const index = offset + 1;
+      select.setAttribute("aria-label", t("extraKey", { n: index + 1 }));
+      options(select, columns.filter(c => c === key || !keys.includes(c)), key);
+      select.onchange = () => { keys[index] = select.value; recalculate(columns); };
+      remove.type = "button"; remove.setAttribute("aria-label", t("removeKey", { key }));
+      remove.onclick = () => { keys.splice(index, 1); recalculate(columns); };
+      row.append(select, remove); $("extra-keys").append(row);
+    });
+    $("more-key").hidden = !keys.length || keys.length >= columns.length;
+    $("more-key").onclick = () => {
+      const next = columns.find(c => !keys.includes(c));
+      if (next !== undefined) { keys.push(next); recalculate(columns); }
+    };
+    primary.onchange = () => {
+      keys = primary.value ? [primary.value, ...keys.slice(1)] : [];
+      recalculate(columns);
+    };
+  }
+  function clearResult(reason) {
+    waiting = reason;
+    report = null; $("output").hidden = true; $("download").hidden = true; $("waiting").hidden = false;
+    $("waiting-text").textContent = t(waiting); $("announce").textContent = "";
+    $("records").replaceChildren();
+  }
+  function refresh() {
+    drawSlots(); showErrors(slots.filter(s => s?.error).map(s => s.error));
+    if (!slots.every(s => s?.data)) {
+      keyControls([]); clearResult("waiting"); return;
+    }
+    const [a, b] = slots.map(s => s.data), columns = Rowglass.shared(a, b);
+    keys = keys.filter(k => columns.includes(k));
+    if (!keys.length) {
+      const guess = Rowglass.suggest(a, b);
+      if (guess !== null) keys = [guess];
+    }
+    recalculate(columns);
+  }
+  function recalculate(columns) {
+    keyControls(columns); showErrors([]);
+    if (!keys.length) {
+      clearResult(columns.length ? "keyNeeded" : "sharedNeeded");
+      return;
+    }
+    try { report = Rowglass.compare(slots[0].data, slots[1].data, keys.slice()); }
+    catch (err) {
+      showErrors([err instanceof Rowglass.InputError ? err : new Rowglass.InputError("compareError")]);
+      clearResult("tryKey"); return;
+    }
+    $("output").hidden = false; $("waiting").hidden = true; $("download").hidden = false;
+    filter = "all"; page = 0; $("search").value = "";
+    drawReport();
+  }
+  function drawReport(openRows) {
+    $("metrics").replaceChildren(...Object.entries(report.counts).map(([kind, n]) => {
+      const metric = el("div", undefined, "metric " + kind);
+      metric.append(el("span", t(kind)), el("b", number(n))); return metric;
+    }));
+    const schemaNotes = [];
+    if (report.schema.added.length) schemaNotes.push(t("addedCols", { columns: list(report.schema.added) }));
+    if (report.schema.removed.length) schemaNotes.push(t("removedCols", { columns: list(report.schema.removed) }));
+    $("schema").hidden = !schemaNotes.length;
+    $("schema").replaceChildren();
+    for (const note of [...schemaNotes, t("sharedScope")]) $("schema").append(el("p", note));
+    $("filters").replaceChildren();
+    for (const kind of ["all", "changed", "added", "removed"]) {
+      const n = kind === "all" ? report.records.length : report.counts[kind];
+      const button = el("button", t(kind) + " " + number(n));
+      button.dataset.filter = kind;
+      button.onclick = () => { filter = kind; page = 0; drawRecords(); };
+      $("filters").append(button);
+    }
+    drawRecords(openRows);
+    const n = report.records.length;
+    $("announce").textContent = t("compared", { keys: list(keys), n: number(n), rowUnit: unit(n, "row") });
+  }
+  function valueCell(value, cls) {
+    const td = el("td");
+    td.append(value === null ? el("i", t("absent"), "special") : value === "" ? el("i", t("blank"), "special") : el("span", value, cls));
+    return td;
+  }
+  function recordNode(row, open) {
+    const d = el("details", undefined, "record " + row.kind); d.open = open;
+    const summary = el("summary");
+    summary.append(el("span", t(row.kind), "badge"), el("strong", row.key.join(" / "), "row-key"));
+    if (row.label) summary.append(el("span", row.label, "row-label"));
+    const n = row.cells.length;
+    summary.append(el("span", t("fields", { n: number(n), fieldUnit: unit(n, "field") }), "cell-count"), el("i", undefined, "caret"));
+    d.append(summary);
+    if (!row.cells.length) { d.append(el("p", t("keyOnly"), "key-only")); return d; }
+    const table = el("table"), head = table.createTHead().insertRow(), body = table.createTBody();
+    for (const title of ["field", "before", "after"]) head.append(el("th", t(title)));
+    for (const [c, a, b] of row.cells) {
+      const tr = body.insertRow(), th = el("th", c); th.scope = "row";
+      tr.append(th, valueCell(a, "old-value"), valueCell(b, "new-value"));
+    }
+    d.append(table); return d;
+  }
+  function drawRecords(openRows) {
+    if (!report) return;
+    const query = $("search").value.trim().toLowerCase();
+    const matches = report.records.filter(r => (filter === "all" || r.kind === filter) && (!query ||
+      [...r.key, r.label, ...r.cells.flat()].some(val => val !== null && val.toLowerCase().includes(query))));
+    $("filters").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.filter === filter)));
+    const current = matches.slice(page * pageSize, (page + 1) * pageSize);
+    $("records").replaceChildren(...current.map((r, i) => recordNode(r, openRows?.[i] ?? (i === 0))));
+    if (!current.length) $("records").append(el("p", t(report.records.length ? "noMatches" : "noChanges"), "empty"));
+    $("pages").replaceChildren();
+    if (matches.length > pageSize) {
+      const prev = el("button", t("previous"), "page-btn"), next = el("button", t("next"), "page-btn");
+      const pages = Math.ceil(matches.length / pageSize);
+      prev.disabled = page === 0; next.disabled = page + 1 >= pages;
+      prev.onclick = () => { page--; drawRecords(); }; next.onclick = () => { page++; drawRecords(); };
+      $("pages").append(prev, el("span", number(page + 1) + " / " + number(pages)), next);
+    }
+  }
+  $("search").oninput = () => { page = 0; drawRecords(); };
+  $("download").onclick = () => {
+    if (!report) return;
+    const doc = document.implementation.createHTMLDocument("Rowglass · " + t("report"));
+    doc.documentElement.lang = language;
+    const charset = el("meta"); charset.setAttribute("charset", "utf-8"); doc.head.prepend(charset);
+    const viewport = el("meta"); viewport.name = "viewport"; viewport.content = "width=device-width,initial-scale=1"; doc.head.append(viewport);
+    doc.head.append(document.querySelector("style").cloneNode(true));
+    const main = el("main", undefined, "frame");
+    main.append(el("h1", t("report")), el("p", report.before + " → " + report.after),
+      el("p", t("reportKeys", { keys: list(report.keys) })), $("metrics").cloneNode(true));
+    if (!$("schema").hidden) main.append($("schema").cloneNode(true));
+    main.append(el("h2", t("reportChanges", { n: number(report.records.length) })));
+    for (const r of report.records) main.append(recordNode(r, true));
+    doc.body.append(main);
+    const blob = new Blob(["<!doctype html>\n", doc.documentElement.outerHTML], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob), a = el("a"); a.href = url; a.download = t("reportFile");
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 30000);
+  };
+  function applyLanguage() {
+    document.documentElement.lang = language;
+    document.title = "Rowglass · " + t("title");
+    document.querySelector('meta[name="description"]').content = t("description");
+    document.querySelectorAll("[data-text]").forEach(node => { node.textContent = t(node.dataset.text); });
+    $("language").value = language;
+    $("language").setAttribute("aria-label", t("language"));
+    $("primary").setAttribute("aria-label", t("primary"));
+    $("filters").setAttribute("aria-label", t("filter"));
+    $("search").setAttribute("aria-label", t("search"));
+    $("search").placeholder = t("search");
+    $("waiting-text").textContent = t(waiting);
+    drawSlots();
+    showErrors();
+    keyControls(slots.every(s => s?.data) ? Rowglass.shared(slots[0].data, slots[1].data) : []);
+    if (report) {
+      const openRows = Array.from($("records").querySelectorAll("details"), row => row.open);
+      drawReport(openRows);
+    }
+  }
+  $("language").onchange = () => {
+    language = $("language").value;
+    try { localStorage.setItem(languageKey, language); } catch { /* Optional preference storage. */ }
+    applyLanguage();
+  };
+  applyLanguage();
+})();
+</script>
+</body>
+</html>

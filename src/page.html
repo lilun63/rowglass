@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="Drop in two files to see what changed in each row.">
+  <meta http-equiv="Content-Security-Policy" content="connect-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+  <title>Rowglass · CSV diff</title>
+  <style>/*__STYLE__*/</style>
+</head>
+<body>
+  <header><div class="frame top">
+    <div class="brand" lang="en"><span class="logo" aria-hidden="true"><i></i><i></i><i></i></span>Rowglass</div>
+    <span class="nav-label" data-text="workspace">Compare files</span>
+    <span class="local"><i class="lock" aria-hidden="true"></i><span data-text="local">Files stay on your device</span></span>
+    <select id="language" aria-label="Interface language">
+      <option value="en" lang="en" selected>English</option>
+      <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+      <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+    </select>
+  </div></header>
+  <main class="frame">
+    <div class="intro"><div><h1 data-text="title">CSV diff</h1><p data-text="description">Drop in two files to see what changed in each row.</p></div>
+      <button type="button" id="demo" class="button"><i class="sample-icon" aria-hidden="true">▦</i><span data-text="demo">Try the coffee inventory example</span></button>
+    </div>
+    <section class="panel" aria-labelledby="files-title" id="file-panel">
+      <div class="panel-heading"><h2 id="files-title" data-text="files">Files to compare</h2><button id="swap" type="button" class="quiet" data-text="swap" disabled>Swap versions</button></div>
+      <div class="slots" id="slots"></div>
+      <p class="hint" data-text="hint">You can drop both files at once. The first is the older version and the second is the newer version.</p>
+      <div class="settings">
+        <div><label for="primary" class="setting-title" data-text="key">Key column</label><small data-text="keyHelp">Match the same record using a field such as an SKU or order ID.</small></div>
+        <div class="selectors"><select id="primary" disabled aria-label="Primary key column"><option>Add both files first</option></select>
+          <button id="more-key" type="button" class="quiet" data-text="moreKey" hidden>Add a key column</button>
+          <div id="extra-keys"></div></div>
+      </div>
+    </section>
+    <div id="message" class="error" role="alert" hidden></div>
+    <p id="announce" class="sr" role="status"></p>
+    <section id="result" aria-labelledby="result-heading">
+      <div class="result-head"><h2 id="result-heading" data-text="results">Comparison results</h2><button id="download" class="button" type="button" data-text="download" hidden>Download full report</button></div>
+      <div id="waiting"><i class="list-icon" aria-hidden="true"></i><span id="waiting-text">Add both files to see the differences here.</span></div>
+      <div id="output" hidden>
+        <div id="metrics" class="metrics"></div><div id="schema" hidden></div>
+        <div class="toolbar"><div id="filters" class="filters" role="group" aria-label="Filter by change type"></div>
+          <input type="search" id="search" aria-label="Search keys, columns, or values" placeholder="Search keys, columns, or values"></div>
+        <div id="records"></div><div id="pages" class="pages"></div>
+      </div>
+    </section>
+  </main>
+  <footer class="frame"><b>Rowglass</b><span>Web v1.1.1</span></footer>
+  <script>/*__STRINGS__*/</script>
+  <script>/*__CORE__*/</script>
+  <script>/*__EXAMPLES__*/</script>
+  <script>/*__APP__*/</script>
+</body>
+</html>
